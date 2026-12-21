@@ -1,11 +1,11 @@
 # Selected figure inputs
 
-Drawing entry points remain in `scripts/`; their input files remain here. Run the commands below from the repository root, using fresh output destinations.
+Drawing entry points remain in `scripts/`; their input files remain here. Use fresh output destinations and run these commands from the `EVOmicsDB/` directory.
 
 | Figure | Input directory | Drawing entry point | Scope |
 |---|---|---|---|
 | 1d | `data/figures/Figure1d/` | `scripts/draw_Figure1d.R` | Six molecular-category counts and the counting rule |
-| 4g | `data/figures/Figure4g/` | `scripts/draw_Figure4g.R` | Five selected pathways from the saved ID19 GSEA object |
+| 4g | `data/figures/Figure4g/` | `scripts/draw_Figure4g.R` | Five ID19 pathways from the saved GSEA result and running scores |
 | 5 | `data/figures/Figure5/` | `scripts/draw_Figure5.R` | HSP90AA1 values, entry-level labels, ROC coordinates and summaries |
 | 6d | `data/figures/Figure6d/` | `scripts/draw_Figure6d.R` | Full GO input table and its 131 displayed terms |
 
@@ -18,4 +18,6 @@ Rscript scripts/draw_Figure6d.R data/figures/Figure6d/ID9_ID19_GO_full.tsv outpu
 
 Figures 1d and 5 take output directories; 4g and 6d take filename prefixes. Figure 5 rejects an existing output directory. These commands redraw saved values and require the R packages/fonts described in the [reproduction guide](../../docs/REPRODUCING.md).
 
-The complete panel-evidence map and other source tables are in the companion archive's `01_figures/`. Figure 2's framework counts can be checked against the registry. Figure 3's illustrative statistical thumbnails lack an exact input-to-panel mapping in the supplied material. The missing Figure 4b display input and complete Figure 4i–j model-reproduction records are not supplied here. These limits are not resolved by the presence of generic analysis modules.
+Figure 4g uses the ranked statistics in `GSEA.rds` and the hit positions for five displayed pathways in `gsea_running_scores.csv`. The script checks the ranked identifiers, values and enrichment curves. This redraw runs offline without the complete KEGG membership collection.
+
+The companion archive maps panels to their source materials in `01_figures/FIGURE_MAP.tsv`. Figure 5 uses the full-precision values in `ROC_summary.tsv` for the displayed AUCs and the FPR and TPR columns of `ROC_coordinates.tsv` for plotting. Compare estimates using the numeric `apparent_auc` field at full precision. The `marker` text in the coordinate file is a rounded label for the legend.
