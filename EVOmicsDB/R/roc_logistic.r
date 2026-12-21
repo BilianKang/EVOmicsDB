@@ -1,17 +1,6 @@
 #!/usr/bin/env Rscript
-# Exploratory user-defined logistic-panel ROC.  [FULL REVISED SCRIPT]
-#
-# CHANGELOG vs original
-#  [P1-1] first_youden() now returns list(row, n_ties); adapted here.
-#  [P1b]  logical CLI args normalised with as_flag() (no NA-valued flags).
-#  [P2-1] small-sample audit computed on the complete-case panel (y), not the
-#         whole-cohort counts.
-#  [P2-a] geom_line instead of geom_step (matches trapezoidal AUC).
-#  [P2-b] ribbon drawn UNDER the curve.
-#  [P2-c] annotate() text size converted pt -> mm.
-#  [P2-d] DeLong CI semantics made explicit (naive, in-sample fitted scores).
-#  [P3]   `warnings` local renamed to `model_warnings` (was shadowing base::warnings).
-#  [order] source(utils_r) moved BEFORE any validation that needs its helpers.
+# User-defined logistic regression panel. The ROC and confidence limits
+# describe fitted scores in the same complete-case sample.
 
 suppressPackageStartupMessages({
   library(pROC)
@@ -59,7 +48,7 @@ parser$add_argument("--height", type = "double", default = 1800)
 parser$add_argument("--dpi", type = "double", default = 300)
 args <- parser$parse_args()
 
-# [order] helpers must exist before we validate anything that uses them.
+# Load the shared validation functions.
 source(args$utils_r)
 
 args$is_show_legend    <- as_flag(args$is_show_legend,    "is_show_legend")
@@ -101,7 +90,7 @@ if (any(apply(x, 2L, stats::sd) == 0)) {
   stop("Selected feature(s) have zero variance after complete-case filtering: ", paste(flat, collapse = ", "))
 }
 
-# [P2-1] small-sample audit on the complete-case panel, not the whole cohort.
+# Calculate sample-size diagnostics on the complete panel.
 panel_ss <- small_sample_audit(y)
 
 # Make syntactically safe model columns, while preserving original IDs in all outputs.
@@ -122,10 +111,9 @@ if (any(!is.finite(stats::coef(model)))) model_warnings <- c(model_warnings, "No
 prob <- as.numeric(stats::predict(model, type = "response"))
 roc_obj <- pROC::roc(response = model_data$Tumor, predictor = prob, levels = c(0, 1), direction = "<", quiet = TRUE)
 auc_value <- as.numeric(pROC::auc(roc_obj)); ci <- safe_ci_auc(roc_obj)
-# [P1-1] adapt to first_youden() -> list(row, n_ties)
+# Record the first Youden optimum and the number of ties.
 cut_info <- first_youden(roc_obj); cut <- cut_info$row
-# [EPV-FIX] strict EPV uses the event (Tumor) count; the conservative
-# minority-class ratio drives the stability warning.
+# EPV counts events in the Cancer group. The stability check uses the smaller class.
 n_tumor_evt <- sum(model_data$Tumor == 1)
 n_control_evt <- sum(model_data$Tumor == 0)
 events_per_variable <- n_tumor_evt / length(genes)
@@ -206,7 +194,7 @@ gg <- ggplot(curve_df, aes(x = FPR, y = TPR, color = model, group = model)) +
                      breaks = c(0, 0.25, 0.5, 0.75, 1)) +
   scale_y_continuous(expand = expansion(mult = 0), limits = c(0, 1),
                      breaks = c(0, 0.25, 0.5, 0.75, 1)) +
-  # [PLOT-FIX] padding so a perfect ROC is not hidden under the panel border.
+  # Allow space around ROC segments on the axes.
   coord_equal(xlim = c(-0.015, 1.015), ylim = c(-0.015, 1.015), clip = "off") +
   labs(x = args$x_axis_title, y = args$y_axis_title, title = args$main_title,
        subtitle = "Exploratory user-defined panel; apparent same-cohort AUC, not independently validated.") +

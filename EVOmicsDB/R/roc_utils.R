@@ -1,39 +1,17 @@
-# Shared utilities for the exploratory ROC module.  [REVISED]
-#
-# Contract:
-# - `exp_model` is the measured/model-scale matrix saved by differential analysis.
-# - `group_list` is the authoritative group vector when present.
-#   * If group_list is NAMED, names MUST cover all expression sample IDs.
-#     Positional fallback is NEVER used for a named group_list (fail closed).
-# - Legacy RDA files may only contain `exp`; in that case a STRICT C/N sample-ID
-#   pattern is required (e.g. C1, C_001, N-12). Loose "^C"/"^N" matching is gone.
-#
-# CHANGELOG vs previous version
-#  [FIX-1] resolve_roc_group(): named group_list can no longer fall back to
-#          positional matching; duplicate names rejected.
-#  [FIX-2] legacy prefix inference tightened to LEGACY_GROUP_PATTERN.
-#  [FIX-3] canonical_group(): ambiguous labels (patient/case/...) now stop with an
-#          explicit message instead of being silently mapped to Tumor.
-#          >>> ACTION REQUIRED: audit unique(group_list) across all production RDAs
-#          >>> before finalising CONTROL_LABELS / TUMOR_LABELS below.
-#  [FIX-4] normalize_legend_position(): accepts legacy pROC-style values.
-#  [FIX-5] as_flag(): logical CLI args can no longer become NA.
-#  [FIX-6] small-sample audit fields returned instead of silent pass.
-#  [FIX-7] candidate_features() reports its comparator explicitly.
-#  [FIX-8] dead/broken csv_value() removed.
+# Shared functions for exploratory ROC analyses.
+# Use the measured matrix exp_model and match named group labels by sample ID.
+# The optional C/N pattern is restricted to numeric sample identifiers.
 
 # ---------------------------------------------------------------- label tables
 
 CONTROL_LABELS <- c("n", "normal", "control", "controls", "healthy",
                     "noncancer", "non-cancer")
 TUMOR_LABELS   <- c("c", "cancer", "tumor", "tumour")
-# Semantically ambiguous in a cancer-vs-healthy resource: a benign patient is
-# still a "patient", and a "case" is study-design dependent. Fail closed.
+# These labels require an explicit study-specific mapping.
 AMBIGUOUS_LABELS <- c("patient", "patients", "case", "cases", "benign",
                       "adjacent", "para-cancerous", "paracancerous")
 
-# Strict legacy sample-ID grammar. C1 / C_001 / C-12 / N.3 ...
-# NOTE: confirm against real legacy sample IDs before deploying.
+# Accepted sample ID forms include C1, C_001, C-12 and N.3.
 LEGACY_GROUP_PATTERN <- "^([CN])[._-]?[0-9]+$"
 
 SMALL_GROUP_WARN_N <- 10L   # below this -> warning flag, analysis still allowed
@@ -52,8 +30,7 @@ as_flag <- function(x, label) {
 
 LEGEND_POSITIONS <- c("top", "right", "bottom", "left", "inside", "none")
 
-# Legacy pROC-style positions are mapped to inside + justification so that
-# existing frontend/API payloads keep working.
+# Map pROC positions to the corresponding plot coordinates and justification.
 LEGEND_LEGACY_MAP <- list(
   bottomright = c("right", "bottom"),
   bottomleft  = c("left",  "bottom"),
@@ -177,7 +154,7 @@ resolve_roc_group <- function(exp, env, allow_legacy_prefix = TRUE,
 
     nm <- names(candidate)
     if (!is.null(nm)) {
-      # [FIX-1] a named group_list is matched BY NAME or not at all.
+      # Match named groups by sample identifier.
       if (anyDuplicated(nm)) {
         stop("group_list contains duplicate sample names: ",
              paste(unique(nm[duplicated(nm)]), collapse = ", "))
@@ -206,7 +183,7 @@ resolve_roc_group <- function(exp, env, allow_legacy_prefix = TRUE,
     if (!isTRUE(allow_legacy_prefix)) {
       stop("RDA has no group_list and legacy sample-ID group inference is disabled.")
     }
-    # [FIX-2] strict pattern; "Control01" / "CRC01" no longer silently become Tumor.
+    # Require the complete C/N sample ID pattern.
     m <- regmatches(samples, regexec(LEGACY_GROUP_PATTERN, samples))
     prefix <- vapply(m, function(z) if (length(z) == 2L) toupper(z[2]) else NA_character_,
                      character(1))
@@ -309,7 +286,7 @@ validate_style <- function(args) {
 
 # ---------------------------------------------------------------- DE candidates
 
-# [P2-3] require_complete / min_features make this reusable for both contracts:
+# require_complete / min_features make this reusable for both contracts:
 #   RF / SVM         -> require_complete = TRUE,  min_features = 2  (need a full matrix)
 #   single-marker ROC-> require_complete = FALSE, min_features = 1  (per-marker missing
 #                       filtering is done later by make_marker_roc()).
@@ -327,8 +304,7 @@ candidate_features <- function(deg, exp, is_use_padj, p_cut, logfc_cut,
   tbl <- deg[common, , drop = FALSE]
   p_values <- as.numeric(tbl[[p_column]])
   logfc <- as.numeric(tbl[["logFC"]])
-  # Comparator is strict on both sides; frontend/Methods text must read
-  # "P < threshold" and "|log2FC| > threshold" to stay consistent.
+  # Apply strict P and absolute log fold-change cutoffs.
   selected <- common[is.finite(p_values) & is.finite(logfc) &
                        p_values < p_cut & abs(logfc) > logfc_cut]
   if (length(selected) == 0) {
@@ -359,8 +335,7 @@ candidate_features <- function(deg, exp, is_use_padj, p_cut, logfc_cut,
   )
 }
 
-# [P2-1 helper] marker/panel-specific small-sample audit computed on the samples
-# actually used for THIS ROC, not on the whole-cohort counts.
+# Assess group sizes in the subset used for each ROC.
 small_sample_audit <- function(group_used) {
   counts <- table(droplevels(as.factor(group_used)))
   smallest <- if (length(counts)) as.integer(min(counts)) else 0L
@@ -397,19 +372,9 @@ safe_ci_auc <- function(roc_obj) {
   list(low = low, high = high, method = "DeLong", status = "available", note = "")
 }
 
-# Direction is FIXED from the differential-analysis logFC sign whenever available,
-# so that AUC is NOT max(AUC, 1 - AUC).
-#
-# PRECONDITION (must be audited before deployment): canonical deg$logFC is defined
-# as Cancer - Control, i.e. positive logFC == higher in Tumor. If that contract is
-# not guaranteed across all ROC-eligible datasets, do NOT enable prespecified mode.
-#
-# The source label is deliberately "fixed_from_same_cohort_DE_logFC": the direction
-# is fixed before ROC, but logFC comes from the SAME cohort, so this is not external
-# prespecification.
-#
-# allow_auto_fallback = FALSE means: if a marker has no reliable logFC-based
-# direction, it is refused rather than silently reverting to pROC "auto".
+# Positive logFC denotes higher values in Cancer than in Non-cancer.
+# Direction derives from the same cohort and carries no external validation.
+# The automatic direction fallback requires explicit authorization.
 roc_direction_for <- function(gene, deg, allow_auto_fallback = FALSE) {
   no_dir <- is.null(deg) || !"logFC" %in% colnames(deg) || !gene %in% rownames(deg)
   lfc <- if (no_dir) NA_real_ else suppressWarnings(as.numeric(deg[gene, "logFC"]))

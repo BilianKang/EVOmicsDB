@@ -1,22 +1,6 @@
 #!/usr/bin/env Rscript
-# Exploratory single-marker ROC.  [REVISED]
-#
-# CHANGELOG
-#  [FIX-3]  --legend_position default is now valid; legacy "bottomright" accepted.
-#  [FIX-6]  explicit --custom_gene now fails closed on any missing feature.
-#  [NEW-1]  pROC direction is pre-specified from deg logFC (no max(AUC,1-AUC)).
-#  [NEW-2]  Top-N pool can optionally be restricted to DE candidates.
-#  [NEW-3]  selection_status / selection_bias_note audit columns.
-#  [NEW-4]  small_sample_warning propagated to the summary table.
-#  [NEW-5]  geom_line instead of geom_step -> curve matches the trapezoidal AUC.
-#  [NEW-6]  ribbon drawn UNDER the curve; auto-disabled for multi-marker plots.
-#  [NEW-7]  annotate() text size converted from pt to mm (was ~2.8x too large).
-#  [NEW-8]  colour palette must cover all curves.
-#  [NEW-9]  character(0) --custom_gene no longer bypasses top_n validation.
-#  [NEW-10] each marker's ROC is computed once, not twice.
-#  [NEW-11] cutoff labels no longer clipped at the right edge.
-#  [STANDALONE-1] known data-not-evaluable checks are separated from pROC faults.
-#  [STANDALONE-2] unknown pROC failures remain technical R errors.
+# Exploratory single-marker ROC curves. The default direction is set by
+# the sign of differential expression in the same cohort.
 
 suppressPackageStartupMessages({
   library(pROC)
@@ -81,7 +65,7 @@ args <- parser$parse_args()
 
 source(args$utils_r)
 
-# ---- normalise flags once (fixes NA-valued logicals) -------------------------
+# Normalize command-line flags.
 args$is_show_legend   <- as_flag(args$is_show_legend, "is_show_legend")
 args$is_show_diag_line<- as_flag(args$is_show_diag_line, "is_show_diag_line")
 args$is_show_auc      <- as_flag(args$is_show_auc, "is_show_auc")
@@ -108,7 +92,7 @@ if (!is.finite(args$dpi) || args$dpi <= 0) stop("dpi must be positive.")
 
 validate_style(args)
 
-# [NEW-9] single source of truth for the custom-marker branch
+# Use custom markers when a nonempty feature list is supplied.
 has_custom <- !is.null(args$custom_gene) && length(args$custom_gene) > 0L
 if (!has_custom && (!is.finite(args$top_n) || args$top_n < 1L)) {
   stop("top_n must be at least 1 when custom_gene is not provided.")
@@ -146,9 +130,7 @@ make_marker_roc <- function(gene) {
     return(list(reason = "no reliable logFC-based direction and auto fallback is disabled"))
   }
 
-  # Test-only fault injection is explicit and never active in normal runs.  It
-  # lets the standalone harness prove that unknown pROC failures are technical
-  # errors rather than silently skipped Top-N markers.
+  # Unit tests distinguish pROC errors from markers with insufficient observations.
   if (identical(Sys.getenv("ROC_STANDALONE_INJECT_PROC_ERROR", ""), "1")) {
     stop("pROC technical failure (injected standalone test fault)")
   }
@@ -178,15 +160,14 @@ sel_metric <- NA_character_; sel_p <- NA_real_; sel_lfc <- NA_real_; sel_cmp <- 
 
 if (has_custom) {
   genes <- unique(args$custom_gene)
-  # [FIX-6] fail closed on features absent from the matrix
+  # Require every requested feature to be present.
   missing_genes <- setdiff(genes, rownames(exp))
   if (length(missing_genes) > 0L) {
     stop("Selected feature(s) are absent from the expression matrix: ",
          paste(missing_genes, collapse = ", "))
   }
   cached <- setNames(lapply(genes, make_marker_roc), genes)
-  # [P2-2] user-specified markers must NOT be silently dropped when data are
-  # insufficient; report each one with the reason and fail closed.
+  # Report each requested marker with insufficient observations.
   invalid <- cached[!vapply(cached, is_valid_marker, logical(1))]
   if (length(invalid) > 0L) {
     detail <- paste(sprintf("%s (%s)", names(invalid),
@@ -205,7 +186,7 @@ if (has_custom) {
 } else {
   pool <- rownames(exp)
   if (args$top_n_pool == "deg_candidates") {
-    # [P2-3] single-marker contract: no complete-matrix requirement, >=1 candidate ok
+    # Evaluate missingness for each marker separately.
     cand <- candidate_features(deg, exp, args$is_use_padj,
                                args$pvalue_threshold, args$log2fc_threshold,
                                require_complete = FALSE, min_features = 1L)
@@ -213,7 +194,7 @@ if (has_custom) {
     sel_metric <- cand$metric; sel_p <- cand$p_threshold
     sel_lfc <- cand$log2fc_threshold; sel_cmp <- cand$threshold_comparator
   }
-  # [NEW-10] compute each ROC once; Top-N MAY silently skip unusable features
+  # Fit each evaluable feature once before ranking by AUC.
   cached <- setNames(lapply(pool, make_marker_roc), pool)
   ok <- vapply(cached, is_valid_marker, logical(1))
   if (!any(ok)) stop("No features have sufficient complete measurements for ROC analysis.")
@@ -238,7 +219,7 @@ if (length(genes_to_plot) == 0L) {
   stop("Selected features do not have sufficient complete measurements for ROC analysis.")
 }
 
-# [NEW-8] a colour must exist for every curve
+# Provide one colour per curve.
 if (length(args$line_color) < length(genes_to_plot)) {
   stop("Only ", length(args$line_color), " colour(s) supplied for ",
        length(genes_to_plot), " curves; supply at least one colour per marker.")
@@ -255,8 +236,9 @@ for (i in seq_along(genes_to_plot)) {
   cut_info <- first_youden(roc_obj); cut <- cut_info$row
   tumor_median <- stats::median(result$values[result$group == "Tumor"], na.rm = TRUE)
   control_median <- stats::median(result$values[result$group == "Control"], na.rm = TRUE)
-  tumor_direction <- ifelse(tumor_median >= control_median, "Higher in Tumor", "Lower in Tumor")
-  labels[[i]] <- if (args$is_show_auc) sprintf("%s (AUC=%.3f)", gene, auc_value) else gene
+  tumor_direction <- ifelse(tumor_median > control_median, "Higher median in Cancer",
+                            ifelse(tumor_median < control_median, "Lower median in Cancer", "Equal medians"))
+  labels[[i]] <- if (args$is_show_auc) sprintf("%s (AUC=%.3f)", gene, floor(auc_value * 1000 + 0.5 + 1e-10) / 1000) else gene
 
   curve_rows[[i]] <- data.frame(
     FPR = 1 - roc_obj$specificities, TPR = roc_obj$sensitivities,
@@ -309,8 +291,7 @@ roc_df <- roc_df[order(roc_df$marker, roc_df$FPR, roc_df$TPR), , drop = FALSE]
 roc_df$marker <- factor(roc_df$marker, levels = labels)
 summary_df <- do.call(rbind, summary_rows)
 
-# [P1-2] "common sample set" must compare the actual samples used, not just their
-# counts: two markers can both use n=80 while using different 80 samples.
+# Compare sample identities as well as counts across markers.
 reference_keep <- marker_results[[1]]$keep
 common_sample_set <- all(vapply(marker_results,
                                 function(z) identical(z$keep, reference_keep),
@@ -319,7 +300,7 @@ summary_df$common_sample_set <- common_sample_set
 
 # ---- plot -------------------------------------------------------------------
 
-# [NEW-6] ribbon fill is only meaningful for a single curve
+# Show the confidence ribbon for single-marker plots.
 show_fill <- args$is_show_auc && length(genes_to_plot) == 1L
 
 layers <- list()
@@ -335,7 +316,7 @@ if (show_fill) {
                 alpha = args$auc_text_opacity, color = NA),
     scale_fill_manual(values = colors, guide = "none")))
 }
-# [NEW-5] geom_line matches pROC's trapezoidal AUC; geom_step did not.
+# Linear interpolation corresponds to the trapezoidal area reported by pROC.
 layers <- c(layers, list(
   geom_line(linewidth = args$line_thickness, linetype = args$line_type,
             alpha = args$line_opacity)))
@@ -347,8 +328,7 @@ gg <- ggplot(roc_df, aes(x = FPR, y = TPR, color = marker, group = marker)) +
                      breaks = c(0, 0.25, 0.5, 0.75, 1)) +
   scale_y_continuous(expand = expansion(mult = 0), limits = c(0, 1),
                      breaks = c(0, 0.25, 0.5, 0.75, 1)) +
-  # [PLOT-FIX] small symmetric padding so a perfect ROC (edges at x=0 / y=1)
-  # sits INSIDE the panel border instead of being painted over by it (Fig 5G).
+  # Symmetric axis padding keeps boundary segments visible.
   coord_equal(xlim = c(-0.015, 1.015), ylim = c(-0.015, 1.015), clip = "off") +
   labs(x = args$x_axis_title, y = args$y_axis_title, title = args$main_title,
        subtitle = "Exploratory same-cohort ROC; performance is not independently validated.") +
@@ -374,7 +354,7 @@ if (args$is_show_cutoff) {
   for (i in seq_len(nrow(summary_df))) {
     px <- 1 - summary_df$specificity[[i]]
     py <- summary_df$sensitivity[[i]]
-    # [NEW-11] flip the label inward near the right edge instead of clipping it
+    # Place labels inside the right edge.
     right_side <- px > 0.75
     gg <- gg +
       annotate("point", x = px, y = py, color = colors[[i]], size = args$cutoff_point_size) +
@@ -383,7 +363,7 @@ if (args$is_show_cutoff) {
                y = max(0, py - 0.03),
                label = format(round(summary_df$cutoff[[i]], 3), trim = TRUE),
                color = colors[[i]],
-               # [NEW-7] annotate() size is mm, element_text() size is pt
+               # annotate() uses millimetres and element_text() uses points.
                size = args$cutoff_text_size / ggplot2::.pt,
                hjust = if (right_side) 1 else 0)
   }

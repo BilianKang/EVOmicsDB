@@ -37,7 +37,7 @@ suppressPackageStartupMessages({
 })
 
 SCHEMA_VERSION <- "2.0.0"
-SCRIPT_VERSION <- "EVOmicsDB_differential_analysis_1.1.0"
+SCRIPT_VERSION <- "EVOmicsDB_differential_analysis"
 
 ## ------------------------------------------------------------------ utilities
 stopf <- function(fmt, ...) stop(sprintf(fmt, ...), call. = FALSE)

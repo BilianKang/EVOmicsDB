@@ -4,7 +4,7 @@
 # lncrna_target_network.r
 # lncRNA靶点交集网络
 # 支持组合: lncRNA+mRNA, lncRNA+miRNA, lncRNA+Protein
-# 基于本地 external_targets.sqlite（旧 master CSV 兼容）
+# Read targets from external_targets.sqlite or a master CSV.
 # ============================================================
 
 library(dplyr)
@@ -288,7 +288,7 @@ read_deg_from_rda <- function(rda_file, output_html = NULL) {
   return(df)
 }
 
-# 加载统一外部靶标数据库；旧版 master CSV 仍可通过同一参数传入
+# Read the external target database or a supplied CSV table.
 if (is.null(master_lnc_targets_path) || !nzchar(trimws(master_lnc_targets_path)) ||
     !file.exists(master_lnc_targets_path)) {
   stop_with_html(paste("lncRNA target database not found at:", master_lnc_targets_path), args$output_html)

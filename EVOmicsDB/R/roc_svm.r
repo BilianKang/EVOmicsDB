@@ -1,18 +1,6 @@
 #!/usr/bin/env Rscript
-# Exploratory linear-SVM feature ranking.  [FULL REVISED SCRIPT]
-# This script does NOT build or validate a diagnostic model.
-#
-# CHANGELOG vs original
-#  - is_use_padj / legacy-prefix switch normalised via as_flag().
-#  - allow_legacy_prefix_groups threaded into load_roc_input().
-#  - weight_scale column added: weights are on the STANDARDIZED feature scale
-#    (svm(scale = TRUE)), so they are not directly comparable to logFC.
-#  - [STANDALONE-1] constant/non-finite candidate columns are rejected before fit.
-#  - [STANDALONE-2] the fitted e1071 scale object and weight vector are verified
-#    before the standardized-z-score audit label is emitted.
-#  - cost fixed at 1 and recorded (kept out of the user surface on purpose to
-#    avoid re-introducing tuning degrees of freedom into an exploratory ranking).
-#  - audit columns added (threshold_comparator, cohort small-sample fields).
+# Exploratory linear-SVM feature ranking at cost 1. Weights refer to
+# standardized predictors. Ranking alone does not establish diagnostic performance.
 
 suppressPackageStartupMessages({ library(e1071); library(argparse) })
 
@@ -113,10 +101,9 @@ ranked$interpretation_note <- paste0(
   "performance was estimated. Linear-SVM weights are unstable under strong feature ",
   "collinearity and p >> n.")
 
-# Keep legacy names consumed by the current front end, while exposing explicit audit columns.
+# Provide interface and audit fields.
 out <- ranked[, c("feature", "importance", "rank", setdiff(colnames(ranked), c("feature", "importance", "rank"))), drop = FALSE]
-# Legacy `Gene` kept for the current front end; `Feature` is the correct name for a
-# multi-omics resource (protein/miRNA/lncRNA/metabolite are not genes).
+# Gene is an interface alias for Feature across molecular categories.
 out$Feature <- out$feature
 colnames(out)[colnames(out) == "feature"] <- "Gene"
 colnames(out)[colnames(out) == "importance"] <- "Importance"

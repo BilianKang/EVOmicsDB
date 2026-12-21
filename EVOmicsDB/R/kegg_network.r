@@ -78,6 +78,8 @@ parser$add_argument("--mirna_resolution", type = "character", default = NULL,
                     choices = c("mirbase_mature", "mirbase_precursor"))
 parser$add_argument("--output_html", type = "character", required = TRUE, help = "Output HTML file path")
 parser$add_argument("--output_csv", type = "character", required = TRUE, help = "Output CSV file path")
+parser$add_argument("--gsea_audit_dir", type = "character", default = NULL,
+                    help = "Directory for lossless ranked inputs, complete GSEA tables and computation settings")
 parser$add_argument("--output_png", type = "character", default = NULL)
 parser$add_argument("--output_pdf", type = "character", default = NULL)
 parser$add_argument("--status_json", type = "character", default = NULL,
@@ -191,11 +193,7 @@ normalize_gene_symbols <- function(ids) {
   ids[!is.na(ids) & nzchar(ids)]
 }
 
-# Save a self-contained htmlwidget without requiring a system Pandoc binary.
-# ``visSave(..., selfcontained=TRUE)`` delegates to Pandoc and therefore turns
-# an otherwise valid KEGG result into a technical 500 on minimal deployments.
-# Inline the widget's generated JS/CSS assets directly instead; this changes
-# only packaging of the artifact, not enrichment or network calculations.
+# Embed JavaScript and CSS assets for portable HTML output.
 save_portable_widget <- function(widget, output_html) {
   if (!requireNamespace("htmlwidgets", quietly = TRUE) ||
       !requireNamespace("base64enc", quietly = TRUE)) {
@@ -331,9 +329,8 @@ apply_fisher_to_common <- function(df, p1_col, p2_col, padj1_col, padj2_col,
     df$joint_FDR,
     ifelse(!is.na(df[[padj1_col]]), df[[padj1_col]], df[[padj2_col]])
   )
-  # Keep the legacy generic p.adjust value for downstream compatibility, but
-  # make its statistical role explicit.  Common rows contain exploratory
-  # Fisher joint FDR; single-assay rows retain assay-specific pathway FDR.
+  # p.adjust denotes the exploratory Fisher joint FDR for shared pathways
+  # and the assay-specific pathway FDR for single-assay rows.
   df$p.adjust_role <- ifelse(
     common,
     "exploratory_Fisher_joint_FDR",
@@ -471,11 +468,8 @@ build_kegg_mrna_protein <- function(mrna_sig, protein_sig, feature_threshold, pa
 # -------------------------------------------------------------------------
 # Figure 6C-compatible mRNA + Protein integration
 #
-# The production Explore endpoint used to pre-filter each DEG table and run
-# over-representation analysis.  Figure 6C instead ranks every modelled
-# feature by its moderated t statistic and runs GSEA independently in each
-# assay.  Shared pathways are defined only by the two assay-specific GSEA FDRs;
-# directional ORA is retained as a secondary validation field.
+# Rank each assay by moderated t and test pathways independently with GSEA.
+# Both assay-specific FDRs define a shared pathway. Directional ORA is secondary.
 # -------------------------------------------------------------------------
 
 adjust_method_name <- function(method) {
@@ -511,31 +505,51 @@ prepare_gsea_pathways <- function() {
   )
 }
 
-run_ranked_gsea <- function(df, label, gene_sets, p_adjust_method) {
+write_gsea_roundtrip_tsv <- function(x, path) {
+  out <- x
+  for (nm in names(out)) {
+    if (is.list(out[[nm]])) out[[nm]] <- vapply(out[[nm]], paste, collapse = ";", FUN.VALUE = character(1))
+    if (is.double(out[[nm]])) out[[nm]] <- ifelse(is.na(out[[nm]]), "NA", sprintf("%.17g", out[[nm]]))
+  }
+  utils::write.table(out, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA", fileEncoding = "UTF-8")
+}
+run_ranked_gsea <- function(df, label, gene_sets, p_adjust_method, audit_dir = NULL) {
   ids <- normalize_gene_symbols(rownames(df))
-  stat_col <- if ("statistic" %in% names(df)) "statistic" else
-    if ("t" %in% names(df)) "t" else NULL
+  stat_col <- if ("statistic" %in% names(df)) "statistic" else if ("t" %in% names(df)) "t" else NULL
   if (is.null(stat_col)) stop(label, " differential table has no moderated statistic column")
   stats <- suppressWarnings(as.numeric(df[[stat_col]]))
   keep <- !is.na(ids) & nzchar(ids) & is.finite(stats) & !duplicated(ids)
   stats <- stats[keep]
   names(stats) <- ids[keep]
-  stats <- sort(stats, decreasing = TRUE)
+  stats <- stats[order(-stats, names(stats), method = "radix")]
   if (length(stats) < 10L) {
-    kegg_empty("insufficient_ranked_features",
-               paste0(label, " has fewer than 10 finite ranked features."),
-               counts = list(label = label, ranked_features = length(stats)))
+    kegg_empty("insufficient_ranked_features", paste0(label, " has fewer than 10 finite ranked features."), counts = list(label = label, ranked_features = length(stats)))
   }
+  old_rng_kind <- RNGkind()
+  had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  if (had_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv)
+  on.exit({
+    do.call(RNGkind, as.list(old_rng_kind))
+    if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv)
+    else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) rm(".Random.seed", envir = .GlobalEnv)
+  }, add = TRUE)
+  RNGkind("Mersenne-Twister", "Inversion", "Rejection")
   set.seed(123)
-  fg <- as.data.frame(fgsea::fgseaMultilevel(
-    pathways = gene_sets$pathways, stats = stats,
-    minSize = 10, maxSize = 500, eps = 0,
-    nPermSimple = 100000
-  ))
+  pathways <- gene_sets$pathways[order(names(gene_sets$pathways), method = "radix")]
+  if (!is.null(audit_dir)) {
+    dir.create(audit_dir, recursive = TRUE, showWarnings = FALSE)
+    rank_file <- file.path(audit_dir, paste0(label, "_ranking.tsv"))
+    write_gsea_roundtrip_tsv(data.frame(feature_id = names(stats), statistic = unname(stats), statistic_hex = sprintf("%a", unname(stats))), rank_file)
+    saveRDS(stats, file.path(audit_dir, paste0(label, "_ranking.rds")), version = 3)
+    roundtrip <- utils::read.delim(rank_file, check.names = FALSE, colClasses = "character", na.strings = character())
+    if (!identical(as.numeric(roundtrip$statistic_hex), unname(stats)) || !identical(roundtrip$feature_id, names(stats)) || !identical(readRDS(file.path(audit_dir, paste0(label, "_ranking.rds"))), stats)) stop("Lossless ranked-input round trip failed")
+  }
+  fg <- as.data.frame(fgsea::fgseaMultilevel(pathways = pathways, stats = stats,
+    minSize = 10, maxSize = 500, eps = 0, sampleSize = 101,
+    scoreType = "std", gseaParam = 1, nPermSimple = 100000,
+    nproc = 1, BPPARAM = BiocParallel::SerialParam(progressbar = FALSE)))
   if (!nrow(fg)) {
-    kegg_empty("no_enriched_pathways",
-               paste0(label, " GSEA returned no pathways after gene-set size filtering."),
-               counts = list(label = label, ranked_features = length(stats)))
+    kegg_empty("no_enriched_pathways", paste0(label, " GSEA returned no pathways after gene-set size filtering."), counts = list(label = label, ranked_features = length(stats)))
   }
   fg$pval <- suppressWarnings(as.numeric(fg$pval))
   fg$NES <- suppressWarnings(as.numeric(fg$NES))
@@ -544,6 +558,21 @@ run_ranked_gsea <- function(df, label, gene_sets, p_adjust_method) {
   fg$Description[is.na(fg$Description)] <- fg$pathway[is.na(fg$Description)]
   fg$size <- as.integer(fg$size)
   fg$model <- label
+  fg <- fg[order(fg$pathway, method = "radix"), , drop = FALSE]
+  rownames(fg) <- NULL
+  if (!is.null(audit_dir)) {
+    write_gsea_roundtrip_tsv(fg, file.path(audit_dir, paste0(label, "_GSEA_full.tsv")))
+    jsonlite::write_json(list(specification = "EVOmicsDB-GSEA-deterministic-v1",
+      ranking = "Unrounded moderated statistics; decreasing statistic, normalized gene ID in radix order for exact ties",
+      rank_storage = "RDS and hexadecimal IEEE-754 text are verified lossless; 17-digit decimal text is provided for reading only",
+      seed = 123L, RNGkind = c("Mersenne-Twister", "Inversion", "Rejection"),
+      workers = 1L, backend = "BiocParallel::SerialParam", minSize = 10L, maxSize = 500L,
+      eps = 0, sampleSize = 101L, nPermSimple = 100000L, scoreType = "std", gseaParam = 1,
+      adjustment = adjust_method_name(p_adjust_method), ranked_features = length(stats), tested_pathways = nrow(fg),
+      fgsea_version = as.character(utils::packageVersion("fgsea")), R_version = as.character(getRversion()),
+      interpretation = "Monte Carlo estimates from the exact recorded ranked input; numerical equality is required for repeated executions of that input, not for perturbed inputs."),
+      file.path(audit_dir, paste0(label, "_settings.json")), pretty = TRUE, auto_unbox = TRUE)
+  }
   fg
 }
 
@@ -610,11 +639,11 @@ run_directional_ora <- function(df, label, gene_sets, feature_threshold, p_adjus
 
 build_gsea_mrna_protein <- function(mrna_df, protein_df, feature_threshold, pathway_threshold, p_adjust_method,
                                     mrna_universe = NULL, protein_universe = NULL,
-                                    max_display = 12L) {
+                                    max_display = 12L, audit_dir = NULL) {
   cat("  [KEGG] Figure 6C-compatible ranked GSEA + directional integration...\n")
   gene_sets <- prepare_gsea_pathways()
-  rna_gsea <- run_ranked_gsea(mrna_df, "RNA", gene_sets, p_adjust_method)
-  protein_gsea <- run_ranked_gsea(protein_df, "Protein", gene_sets, p_adjust_method)
+  rna_gsea <- run_ranked_gsea(mrna_df, "RNA", gene_sets, p_adjust_method, audit_dir)
+  protein_gsea <- run_ranked_gsea(protein_df, "Protein", gene_sets, p_adjust_method, audit_dir)
   rna_ora <- run_directional_ora(mrna_df, "RNA", gene_sets, feature_threshold, p_adjust_method)
   protein_ora <- run_directional_ora(protein_df, "Protein", gene_sets, feature_threshold, p_adjust_method)
 
@@ -1094,12 +1123,14 @@ combined <- NULL
 use_gsea_integration <- combo_str == "mRNA_Protein"
 
 if (combo_str == "mRNA_Protein") {
+  if (is.null(args$gsea_audit_dir))
+    args$gsea_audit_dir <- file.path(dirname(args$output_csv), "gsea_audit")
   if (args$type1 == "mRNA") {
     combined <- build_gsea_mrna_protein(df1, df2, feature_pvalue_threshold, pathway_fdr_threshold, args$p_adjust_method,
-                                        universe1, universe2)
+                                        universe1, universe2, audit_dir = args$gsea_audit_dir)
   } else {
     combined <- build_gsea_mrna_protein(df2, df1, feature_pvalue_threshold, pathway_fdr_threshold, args$p_adjust_method,
-                                        universe2, universe1)
+                                        universe2, universe1, audit_dir = args$gsea_audit_dir)
   }
  } else if ("Metabolite" %in% combo) {
   if (args$type1 == "Metabolite") {

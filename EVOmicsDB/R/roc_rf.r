@@ -1,15 +1,6 @@
 #!/usr/bin/env Rscript
-# Exploratory random-forest feature ranking.  [FULL REVISED SCRIPT]
-# This script does NOT build or validate a diagnostic model.
-#
-# CHANGELOG vs original
-#  - is_use_padj / legacy-prefix switch normalised via as_flag().
-#  - allow_legacy_prefix_groups threaded into load_roc_input().
-#  - audit columns added (threshold_comparator, cohort small-sample fields,
-#    ranking-conditional-on note).
-#  - ntree fixed-default 500 kept and recorded; class-balancing intentionally
-#    NOT exposed (keeps the exploratory-ranking contract free of extra method
-#    degrees of freedom).
+# Exploratory random-forest feature ranking with 500 trees.
+# Ranking alone does not establish diagnostic performance.
 
 suppressPackageStartupMessages({ library(randomForest); library(argparse) })
 
@@ -53,8 +44,7 @@ if (ncol(x) < 2L) stop("At least two complete candidate features are required fo
 model <- randomForest::randomForest(x = x, y = y, importance = TRUE, ntree = args$ntree)
 importance_matrix <- randomForest::importance(model, type = 1)
 if (is.null(dim(importance_matrix))) importance_matrix <- matrix(importance_matrix, ncol = 1L, dimnames = list(names(importance_matrix), "MeanDecreaseAccuracy"))
-# [FAIL-CLOSED] do not silently substitute a different importance column across
-# package versions; a changed ranking metric must be an explicit error.
+# Use the requested importance measure consistently across packages.
 if (!"MeanDecreaseAccuracy" %in% colnames(importance_matrix)) {
   stop("MeanDecreaseAccuracy (permutation importance, type = 1) is unavailable; ",
        "ranking method was not substituted. Check the randomForest version/output.")
@@ -88,8 +78,7 @@ ranked$ranking_conditional_on <- "differential-expression pre-filter using the s
 ranked$interpretation_note <- "Exploratory same-cohort permutation-importance ranking; no diagnostic-model performance was estimated."
 
 out <- ranked[, c("feature", "importance", "rank", setdiff(colnames(ranked), c("feature", "importance", "rank"))), drop = FALSE]
-# Legacy `Gene` kept for the current front end; `Feature` is the correct name for a
-# multi-omics resource (protein/miRNA/lncRNA/metabolite are not genes).
+# Gene is an interface alias for Feature across molecular categories.
 out$Feature <- out$feature
 colnames(out)[colnames(out) == "feature"] <- "Gene"
 colnames(out)[colnames(out) == "importance"] <- "Importance"

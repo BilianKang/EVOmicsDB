@@ -72,7 +72,7 @@ string_api_request <- function(endpoint, parameters, api_base, cache_dir = NULL,
   }
   response_file <- tempfile(fileext = ".tsv")
   on.exit(unlink(response_file), add = TRUE)
-  # Keep short requests compatible with the historical GET cache, but use
+  # Use GET for short requests and
   # POST for long identifier lists so submit_n=500 cannot exceed the web
   # server request-line limit. The cache key remains the canonical endpoint
   # plus encoded parameters, so GET and POST responses are interchangeable.
@@ -551,6 +551,11 @@ if (!length(degree_breaks)) {
   degree_breaks <- 0
 }
 
+# Fit the annotations to the requested 300 dpi canvas in both PNG and PDF.
+# Use the full plot width (including the legend) when wrapping the subtitle.
+plot_scale <- min(1, args$width / 1800, args$height / 1650)
+subtitle_chars <- floor(76 * args$width / (1800 * plot_scale))
+
 set.seed(123)
 layout_name <- if (igraph::ecount(network_display) > 0L) "fr" else "circle"
 label_size <- max(2.2, min(3.2, 3.2 * sqrt(30 / nrow(vertices_display))))
@@ -563,7 +568,7 @@ if (igraph::ecount(network_display) > 0L) {
       alpha = 0.7,
       show.legend = TRUE
     ) +
-    ggraph::scale_edge_width(range = c(0.4, 1.8), name = "STRING score")
+    ggraph::scale_edge_width(range = c(0.4, 1.8) * plot_scale, name = "STRING score")
 }
 network_title <- if (identical(args$network_type, "physical")) {
   "STRING Physical Interaction Network"
@@ -575,12 +580,12 @@ network_plot <- network_plot +
     ggplot2::aes(fill = logFC, size = degree_full),
     shape = 21,
     colour = "black",
-    stroke = 0.45
+    stroke = 0.45 * plot_scale
   ) +
   ggraph::geom_node_text(
     ggplot2::aes(label = label),
     repel = TRUE,
-    size = label_size,
+    size = label_size * plot_scale,
     family = "sans",
     box.padding = 0.35,
     point.padding = 0.15,
@@ -595,27 +600,31 @@ network_plot <- network_plot +
     name = paste0("log2FC (", contrast_label, ")")
   ) +
   ggplot2::scale_size_continuous(
-    range = c(3.5, 8.5),
+    range = c(3.5, 8.5) * plot_scale,
     breaks = degree_breaks,
     name = "Full-network degree"
   ) +
   ggplot2::labs(
     title = network_title,
-    subtitle = paste0(
+    subtitle = paste(strwrap(paste0(
       "Top ", nrow(displayed_nodes), " hub proteins among ", nrow(submitted),
       " submitted DE proteins (", nrow(candidate), " passed thresholds); ",
       displayed_interaction_count, " of ", nrow(edge_frame),
       " full-network interactions shown; STRING v",
       string_version, " score >= ",
       format(args$interaction_score_threshold, trim = TRUE)
-    )
+    ), width = subtitle_chars), collapse = "\n")
   ) +
-  ggplot2::theme_void(base_size = 11) +
+  ggplot2::theme_void(base_size = 11 * plot_scale) +
   ggplot2::theme(
-    plot.title = ggplot2::element_text(face = "bold", hjust = 0.5, size = 14),
-    plot.subtitle = ggplot2::element_text(hjust = 0.5, size = 9),
+    plot.title.position = "plot",
+    plot.title = ggplot2::element_text(face = "bold", hjust = 0.5, size = 14 * plot_scale),
+    plot.subtitle = ggplot2::element_text(hjust = 0.5, size = 9 * plot_scale),
     legend.position = "right",
-    plot.margin = ggplot2::margin(12, 18, 12, 18)
+    legend.key.size = grid::unit(11 * plot_scale, "pt"),
+    legend.spacing.y = grid::unit(4 * plot_scale, "pt"),
+    legend.margin = ggplot2::margin(2, 2, 2, 2) * plot_scale,
+    plot.margin = ggplot2::margin(12, 18, 12, 18) * plot_scale
   )
 
 ensure_parent_directory(args$output_png)

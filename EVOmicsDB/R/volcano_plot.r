@@ -244,6 +244,7 @@ res_df$group[
     -res_df$logFC >= args$log2fc_threshold
 ] <- "Down"
 res_df$group <- factor(res_df$group, levels = c("Up", "Down", "NS"))
+res_df$significant <- res_df$group != "NS"
 
 top_labels <- res_df[0, , drop = FALSE]
 if (args$label_top_n_significant > 0L) {

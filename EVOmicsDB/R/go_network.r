@@ -124,9 +124,7 @@ go_empty <- function(code, message_text, counts = list(), artifacts = list()) {
                        counts, artifacts = artifacts)
 }
 
-# Inline htmlwidget assets so a valid GO result does not depend on a system
-# Pandoc installation. This is artifact packaging only; the GO enrichment,
-# hierarchy, and displayed terms are unchanged.
+# Embed widget assets for portable HTML output.
 save_portable_widget <- function(widget, output_html) {
   if (!requireNamespace("htmlwidgets", quietly = TRUE) ||
       !requireNamespace("base64enc", quietly = TRUE)) {
@@ -419,8 +417,7 @@ top_core <- data.frame(
   stringsAsFactors = FALSE
 )
 
-# Create only ontology cores that actually contain significant terms.  This
-# prevents the empty/orphan BP/CC/MF nodes produced by the former 3 x 3 grid.
+# Create an ontology core for each category with significant terms.
 small_core <- go_combined %>%
   dplyr::count(SourceType, ONTOLOGY, name = "term_count") %>%
   dplyr::mutate(

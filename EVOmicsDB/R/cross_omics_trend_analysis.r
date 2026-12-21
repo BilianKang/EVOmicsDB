@@ -61,8 +61,7 @@ parser$add_argument("--legend_position", type = "character", default = "right")
 parser$add_argument("--width", type = "numeric", default = 8.5)
 parser$add_argument("--height", type = "numeric", default = 5)
 
-# New backend parameters. Defaults preserve simple gene/protein workflows while
-# preventing invalid row-order correlation for mRNA-miRNA comparisons.
+# Map miRNAs to target genes for cross-assay comparisons.
 parser$add_argument(
   "--match_mode", type = "character", default = "auto",
   choices = c("auto", "shared_id", "mirna_target", "lncrna_target")
