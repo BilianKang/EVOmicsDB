@@ -1,5 +1,5 @@
 {
-  "scope": "External dependencies for the included analysis code: 110 full expression matrices, sample metadata/group files and annotation references. No referenced input bytes are included. Paths resolve against a user-supplied data root. SHA-256 values identify the expected bytes; they do not guarantee availability of exact processed inputs.",
+  "scope": "External matrix, sample, grouping and annotation files. Paths are relative to the data root. Consult the originating study or repository for access and reuse terms. ID49 uses the specified local grouping file. Its sample table is unavailable for download.",
   "files": [
     {
       "path": "db/dataset/NO01_GSE141208_counts.txt",
@@ -30,8 +30,8 @@
     },
     {
       "path": "db/dataset/metadata/NO02_GSE111803_metadata.xlsx",
-      "size": 4414,
-      "sha256": "2b72214210778cd1b16ec48832dcf03d4349afe5c769f98472fc4c8851148e7f",
+      "size": 4527,
+      "sha256": "d234470f2332d58f5677295c85286b20a46568d1576b92c3c2624dee27d8d7d5",
       "dataset_id": 2,
       "accession": "GSE111803",
       "field": "sample_metadata_file",
@@ -48,8 +48,8 @@
     },
     {
       "path": "db/dataset/metadata/NO03_GSE239341_metadata.xlsx",
-      "size": 10995,
-      "sha256": "663733c273fd788d619ec0703b0158115f1f43e204e0b14f820f9473068015a9",
+      "size": 5296,
+      "sha256": "1262745598645c3840bc3a999fbdf69ad569448a5522acdf86eff4cd5fca48e7",
       "dataset_id": 3,
       "accession": "GSE239341/GSE222681",
       "field": "sample_metadata_file",
@@ -282,11 +282,38 @@
     },
     {
       "path": "db/dataset/metadata/NO16_GSE106804_metadata.xlsx",
-      "size": 12704,
-      "sha256": "f731e295e6fb6dda124d9a9f4eb8aa07951709697e0b08faa1eddf0fad926d32",
+      "size": 6793,
+      "sha256": "42d243c2afeaf2921c2dc13c7b91ee668a9f1df9f09df9062d967c18d9919815",
       "dataset_id": 16,
       "accession": "GSE106804",
       "field": "sample_metadata_file",
+      "category": "registered"
+    },
+    {
+      "path": "db/dataset/NO17_GSE133684_counts.txt",
+      "size": 69852134,
+      "sha256": "820a4ba0723016e6efdf761ab89c2c21b376dfe09c0381a88371dc04aec7fb79",
+      "dataset_id": 17,
+      "accession": "GSE133684",
+      "field": "data_file",
+      "category": "registered"
+    },
+    {
+      "path": "db/dataset/metadata/NO17_GSE133684_metadata.xlsx",
+      "size": 20706,
+      "sha256": "af51522f0bd61766d9306de3e31f45b87d987e47573e142d0a9e1a61d6e0fe48",
+      "dataset_id": 17,
+      "accession": "GSE133684",
+      "field": "sample_metadata_file",
+      "category": "registered"
+    },
+    {
+      "path": "db/dataset/metadata/GSE133684_metadata_501.tsv",
+      "size": 90977,
+      "sha256": "b52922739c7ccfe5c3406b0dde10acb0c8f146a676ce64e17b8caeea2de815e2",
+      "dataset_id": 17,
+      "accession": "GSE133684",
+      "field": "analysis_group_file",
       "category": "registered"
     },
     {
@@ -444,8 +471,8 @@
     },
     {
       "path": "db/dataset/metadata/NO26_PXD027535_metadata.xlsx",
-      "size": 4506,
-      "sha256": "ffa129259e93991a22cd04e5ad258fae19b7ebd042b7709b4345b673d3094b16",
+      "size": 4783,
+      "sha256": "41f3775740fda47bc708dc2b549d1f67ab5fc85f4e7f1a454134280aab04409e",
       "dataset_id": 26,
       "accession": "PXD027535",
       "field": "sample_metadata_file",
@@ -677,7 +704,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO39_GSE140370_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO39_GSE140370_metadata.xlsx",
       "size": 9151,
       "sha256": "9d6b044ba22ffaa28cb5fd6a8fc7d137465f1b2d8152d74d8a954138b0a37d59",
       "dataset_id": 39,
@@ -713,7 +740,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO41_GSE104926_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO41_GSE104926_metadata.xlsx",
       "size": 9592,
       "sha256": "3a08f5e55d8be6bac5ffae1e6e24c6a1ec3277f655d014820f7935ea65a5be88",
       "dataset_id": 41,
@@ -731,7 +758,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO42_GSE104926_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO42_GSE104926_metadata.xlsx",
       "size": 9505,
       "sha256": "cf8cd5646d5ded1d6356fc17b89ab25c8970358f60dc3db4796e997b06383d45",
       "dataset_id": 42,
@@ -749,7 +776,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO43_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO43_metadata.xlsx",
       "size": 11394,
       "sha256": "466cadefb56718e374faade9b384449815484f080c1f3f470fc2a6d26d487ba3",
       "dataset_id": 43,
@@ -767,9 +794,9 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO44_metadata.xlsx[NOT READY]",
-      "size": 99820,
-      "sha256": "7d91d6db6d192c7660fcb682327428c3d01910a04e55810b630ce49ea48d94ab",
+      "path": "db/dataset/metadata/NO44_metadata.xlsx",
+      "size": 87015,
+      "sha256": "5e6955b1f990b690d058aa1862a63d7a3e3b637ba2cc5993b46e800ce6c97a2f",
       "dataset_id": 44,
       "accession": "NO50",
       "field": "sample_metadata_file",
@@ -803,7 +830,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO46_GSE304572_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO46_GSE304572_metadata.xlsx",
       "size": 13023,
       "sha256": "c7855a461a75c8540b6026e8d2164cf3a3e35fdb44174cc7f13485f44c981d3f",
       "dataset_id": 46,
@@ -821,9 +848,9 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO47_PXD067299_metadata.xlsx[NOT READY]",
-      "size": 10425,
-      "sha256": "80a6bdda015ab92775b99269e34d6b40a3913a1067d8b18ee2a5e70bf0ec1c55",
+      "path": "db/dataset/metadata/NO47_PXD067299_metadata.xlsx",
+      "size": 3870,
+      "sha256": "c30c31d08b6a2e077e108b7eacae9495faac56f85b98853ed7d4ba8ef7025ba3",
       "dataset_id": 47,
       "accession": "PXD067299",
       "field": "sample_metadata_file",
@@ -839,9 +866,9 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO48_PXD053690_metadata.xlsx[NOT READY]",
-      "size": 10237,
-      "sha256": "c20c7b08f69f1d6b8562a35ce34b7d0ebab23c11e38c68bac030ccc8b8edcfab",
+      "path": "db/dataset/metadata/NO48_PXD053690_metadata.xlsx",
+      "size": 7902,
+      "sha256": "48f7fd32c2923aefbac34f27e2d681e951d4c72b923e97238adcc7d2e8b834f2",
       "dataset_id": 48,
       "accession": "PXD053690",
       "field": "sample_metadata_file",
@@ -857,7 +884,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO49_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO49_metadata.xlsx",
       "size": 13681,
       "sha256": "dffd18943ecdfec886d8a351c968fdc52b0c1679e45fc00e0ae8ffa7fc008944",
       "dataset_id": 49,
@@ -875,7 +902,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO50_PXD054691_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO50_PXD054691_metadata.xlsx",
       "size": 11947,
       "sha256": "fd15c3ac4a4fdb0bae699c91b6944a0beeacc4a2d47ba132e3bae20642c3ee0e",
       "dataset_id": 50,
@@ -911,7 +938,7 @@
       "category": "registered"
     },
     {
-      "path": "db/dataset/metadata/NO52_metadata.xlsx[NOT READY]",
+      "path": "db/dataset/metadata/NO52_metadata.xlsx",
       "size": 203889,
       "sha256": "331cee12e3b1e94df7323f18559acfa6369d976599a540b39ef32243eb6894a4",
       "dataset_id": 52,
@@ -930,8 +957,8 @@
     },
     {
       "path": "db/dataset/metadata/NO53_metadata.xlsx",
-      "size": 10942,
-      "sha256": "343d16f232e08f446f98c087da214e513c3dd2b5c179d9c92d9a913e8db97521",
+      "size": 6443,
+      "sha256": "220e8d7b6d350464acbabce1fa3077c847e33ed4a18ae1da021ee8ae74a7bc46",
       "dataset_id": 53,
       "accession": "NO63",
       "field": "sample_metadata_file",
@@ -984,8 +1011,8 @@
     },
     {
       "path": "db/dataset/metadata/NO56_GSE210775-TRANING_metadata.xlsx",
-      "size": 11115,
-      "sha256": "cdd96dae0237fa6d5ea151586f2524f215668265c2267bff36653f7125db4b79",
+      "size": 8769,
+      "sha256": "65b35f9efb8c462af934048cc1d0b7e6684cca7307575e52fb1fddf67ad74beb",
       "dataset_id": 56,
       "accession": "GSE210775-TRANING",
       "field": "sample_metadata_file",
@@ -1002,8 +1029,8 @@
     },
     {
       "path": "db/dataset/metadata/NO57_GSE210775-VALIDATION_metadata.xlsx",
-      "size": 97710,
-      "sha256": "3d7967cbe66d8d2503ff3d4949b09e1c60ccddcf87a65518954731f0c061ef3e",
+      "size": 95282,
+      "sha256": "6fbf8045c1b2369ba445f575fb8f5ca1914f1bd0e885963c8309dc5f4bc5ca1c",
       "dataset_id": 57,
       "accession": "GSE210775-VALIDATION",
       "field": "sample_metadata_file",
@@ -1389,8 +1416,8 @@
     },
     {
       "path": "db/dataset/NO79_GSE100207_counts.txt",
-      "size": 1179775,
-      "sha256": "0e2c0dc3f14e7454b9ce51271c9fb14f21ade86dd903e6a98feedc54112f1ed0",
+      "size": 1388029,
+      "sha256": "4c0baaf3a4ddb2775654c4aa61cc368625f8172aba1320602a83d5c3403aeb89",
       "dataset_id": 79,
       "accession": "GSE100207",
       "field": "data_file",
@@ -1407,8 +1434,8 @@
     },
     {
       "path": "db/dataset/NO80_GSE100232_counts.txt",
-      "size": 980509,
-      "sha256": "caa877478777f3517204ed929f9e73ecf2339dad00a7a05947d340bcd812ca40",
+      "size": 1148827,
+      "sha256": "43d4602a1b2eb0fc78b63d6a4eae2e34e4f4835ffd2739cef9353132f89b9f41",
       "dataset_id": 80,
       "accession": "GSE100232",
       "field": "data_file",
@@ -1425,8 +1452,8 @@
     },
     {
       "path": "db/dataset/NO81_GSE100063_counts.txt",
-      "size": 944186,
-      "sha256": "fdff68de1773d031b63be41605a313894124e1d1bd0898607c540e9aa9780101",
+      "size": 1102620,
+      "sha256": "485dd7990a2bc6483c95df1d74029ede7721cb78dabba560ded97045fd77338b",
       "dataset_id": 81,
       "accession": "GSE100063",
       "field": "data_file",
@@ -1758,8 +1785,8 @@
     },
     {
       "path": "db/dataset/metadata/NO99_GSE106804_metadata.xlsx",
-      "size": 12663,
-      "sha256": "169158ae3ef31aa9502b95519635b521f7b350acd4aca777124b6daffcb140a6",
+      "size": 6840,
+      "sha256": "e20184ed2b89292a69d2ea6f86bf0c46f1da7248ac5b2c289914f906e6aa1ab3",
       "dataset_id": 99,
       "accession": "GSE106804",
       "field": "sample_metadata_file",
@@ -1776,8 +1803,8 @@
     },
     {
       "path": "db/dataset/metadata/NO100_GSE210775-TRANING_metadata.xlsx",
-      "size": 11115,
-      "sha256": "cdd96dae0237fa6d5ea151586f2524f215668265c2267bff36653f7125db4b79",
+      "size": 8769,
+      "sha256": "65b35f9efb8c462af934048cc1d0b7e6684cca7307575e52fb1fddf67ad74beb",
       "dataset_id": 100,
       "accession": "GSE210775-TRANING",
       "field": "sample_metadata_file",
@@ -1794,8 +1821,8 @@
     },
     {
       "path": "db/dataset/metadata/NO101_GSE210775-VALIDATION_metadata.xlsx",
-      "size": 97710,
-      "sha256": "3d7967cbe66d8d2503ff3d4949b09e1c60ccddcf87a65518954731f0c061ef3e",
+      "size": 95282,
+      "sha256": "6fbf8045c1b2369ba445f575fb8f5ca1914f1bd0e885963c8309dc5f4bc5ca1c",
       "dataset_id": 101,
       "accession": "GSE210775-VALIDATION",
       "field": "sample_metadata_file",
@@ -1812,8 +1839,8 @@
     },
     {
       "path": "db/dataset/metadata/NO102_GSE210775-VALIDATION_metadata.xlsx",
-      "size": 97710,
-      "sha256": "3d7967cbe66d8d2503ff3d4949b09e1c60ccddcf87a65518954731f0c061ef3e",
+      "size": 95282,
+      "sha256": "6fbf8045c1b2369ba445f575fb8f5ca1914f1bd0e885963c8309dc5f4bc5ca1c",
       "dataset_id": 102,
       "accession": "GSE210775-VALIDATION",
       "field": "sample_metadata_file",
@@ -1853,6 +1880,33 @@
       "dataset_id": 104,
       "accession": "GSE200288",
       "field": "sample_metadata_file",
+      "category": "registered"
+    },
+    {
+      "path": "db/dataset/ID105_GSE133684_lncRNA_TPM.tsv",
+      "size": 15677422,
+      "sha256": "41e085e5e8d80e4383d5fcb35bc72a83061d2d702df7ce082a7dcc99c73dbea3",
+      "dataset_id": 105,
+      "accession": "GSE133684",
+      "field": "data_file",
+      "category": "registered"
+    },
+    {
+      "path": "db/dataset/metadata/ID105_GSE133684_metadata.xlsx",
+      "size": 20784,
+      "sha256": "3e8bfcb940417aa7ac6da637293c0d5e576fdc3d7a22fe4ea9a4ae249a7e33f3",
+      "dataset_id": 105,
+      "accession": "GSE133684",
+      "field": "sample_metadata_file",
+      "category": "registered"
+    },
+    {
+      "path": "db/dataset/metadata/GSE133684_metadata_501.tsv",
+      "size": 90977,
+      "sha256": "b52922739c7ccfe5c3406b0dde10acb0c8f146a676ce64e17b8caeea2de815e2",
+      "dataset_id": 105,
+      "accession": "GSE133684",
+      "field": "analysis_group_file",
       "category": "registered"
     },
     {
@@ -1980,159 +2034,6 @@
       "accession": null,
       "field": null,
       "category": "annotation"
-    },
-    {
-      "path": "db/dataset/metadata/NO39_GSE140370_metadata.xlsx",
-      "size": 9151,
-      "sha256": "9d6b044ba22ffaa28cb5fd6a8fc7d137465f1b2d8152d74d8a954138b0a37d59",
-      "dataset_id": 39,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO41_GSE104926_metadata.xlsx",
-      "size": 9592,
-      "sha256": "3a08f5e55d8be6bac5ffae1e6e24c6a1ec3277f655d014820f7935ea65a5be88",
-      "dataset_id": 41,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO42_GSE104926_metadata.xlsx",
-      "size": 9505,
-      "sha256": "cf8cd5646d5ded1d6356fc17b89ab25c8970358f60dc3db4796e997b06383d45",
-      "dataset_id": 42,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO43_metadata.xlsx",
-      "size": 11394,
-      "sha256": "466cadefb56718e374faade9b384449815484f080c1f3f470fc2a6d26d487ba3",
-      "dataset_id": 43,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO44_metadata.xlsx",
-      "size": 99820,
-      "sha256": "7d91d6db6d192c7660fcb682327428c3d01910a04e55810b630ce49ea48d94ab",
-      "dataset_id": 44,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO46_GSE304572_metadata.xlsx",
-      "size": 13023,
-      "sha256": "c7855a461a75c8540b6026e8d2164cf3a3e35fdb44174cc7f13485f44c981d3f",
-      "dataset_id": 46,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO47_PXD067299_metadata.xlsx",
-      "size": 10425,
-      "sha256": "80a6bdda015ab92775b99269e34d6b40a3913a1067d8b18ee2a5e70bf0ec1c55",
-      "dataset_id": 47,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO48_PXD053690_metadata.xlsx",
-      "size": 10237,
-      "sha256": "c20c7b08f69f1d6b8562a35ce34b7d0ebab23c11e38c68bac030ccc8b8edcfab",
-      "dataset_id": 48,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO49_metadata.xlsx",
-      "size": 13681,
-      "sha256": "dffd18943ecdfec886d8a351c968fdc52b0c1679e45fc00e0ae8ffa7fc008944",
-      "dataset_id": 49,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO50_PXD054691_metadata.xlsx",
-      "size": 11947,
-      "sha256": "fd15c3ac4a4fdb0bae699c91b6944a0beeacc4a2d47ba132e3bae20642c3ee0e",
-      "dataset_id": 50,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/metadata/NO52_metadata.xlsx",
-      "size": 203889,
-      "sha256": "331cee12e3b1e94df7323f18559acfa6369d976599a540b39ef32243eb6894a4",
-      "dataset_id": 52,
-      "accession": null,
-      "field": "group_file",
-      "category": "configured_metadata_alias"
-    },
-    {
-      "path": "db/dataset/NO17_GSE133684_counts.txt",
-      "size": 69852134,
-      "sha256": "820a4ba0723016e6efdf761ab89c2c21b376dfe09c0381a88371dc04aec7fb79",
-      "dataset_id": 17,
-      "accession": "GSE133684",
-      "field": "data_file",
-      "category": "registered"
-    },
-    {
-      "path": "db/dataset/ID105_GSE133684_lncRNA_TPM.tsv",
-      "size": 15677422,
-      "sha256": "41e085e5e8d80e4383d5fcb35bc72a83061d2d702df7ce082a7dcc99c73dbea3",
-      "dataset_id": 105,
-      "accession": "GSE133684",
-      "field": "data_file",
-      "category": "registered"
-    },
-    {
-      "path": "db/dataset/metadata/NO17_GSE133684_metadata.xlsx",
-      "size": 20784,
-      "sha256": "3e8bfcb940417aa7ac6da637293c0d5e576fdc3d7a22fe4ea9a4ae249a7e33f3",
-      "dataset_id": 17,
-      "accession": "GSE133684",
-      "field": "sample_metadata_file",
-      "category": "registered"
-    },
-    {
-      "path": "db/dataset/metadata/GSE133684_metadata_501.tsv",
-      "size": 90977,
-      "sha256": "b52922739c7ccfe5c3406b0dde10acb0c8f146a676ce64e17b8caeea2de815e2",
-      "dataset_id": 17,
-      "accession": "GSE133684",
-      "field": "analysis_group_file",
-      "category": "registered"
-    },
-    {
-      "path": "db/dataset/metadata/NO17_GSE133684_metadata.xlsx",
-      "size": 20784,
-      "sha256": "3e8bfcb940417aa7ac6da637293c0d5e576fdc3d7a22fe4ea9a4ae249a7e33f3",
-      "dataset_id": 105,
-      "accession": "GSE133684",
-      "field": "sample_metadata_file",
-      "category": "registered"
-    },
-    {
-      "path": "db/dataset/metadata/GSE133684_metadata_501.tsv",
-      "size": 90977,
-      "sha256": "b52922739c7ccfe5c3406b0dde10acb0c8f146a676ce64e17b8caeea2de815e2",
-      "dataset_id": 105,
-      "accession": "GSE133684",
-      "field": "analysis_group_file",
-      "category": "registered"
     }
   ]
 }
