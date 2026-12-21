@@ -29,17 +29,23 @@ def verify(root: Path) -> tuple[int, list[str]]:
             errors.append(f"Malformed checksum line {number}; expected SHA256, two spaces, relative path")
             continue
         expected, name = match.groups()
+        # The repository README is the only file outside the package directory.
+        base = root
+        if name == "../README.md":
+            base = root.parent
+            name = "README.md"
         relative = PurePosixPath(name)
         if (not relative.parts or relative.is_absolute() or ".." in relative.parts
                 or str(relative) != name or "\\" in name):
             errors.append("Unsafe or noncanonical path: " + name)
             continue
-        if name in names:
+        key = (base, name)
+        if key in names:
             errors.append("Duplicate checksum path: " + name)
             continue
-        names.add(name)
-        path = (root / relative).resolve()
-        if not path.is_relative_to(root):
+        names.add(key)
+        path = (base / relative).resolve()
+        if not path.is_relative_to(base) or (base != root and path != base / "README.md"):
             errors.append("Path leaves package: " + name)
             continue
         if not path.is_file():

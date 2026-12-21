@@ -45,11 +45,11 @@ if(length(args)>=3){
  stopifnot(dim(im)[1]==1795,dim(im)[2]==1269)
  # Zero-based panel rectangle: x=715, y=570, width=554, height=540.
  im[571:1110,716:1269,1:3]<-patch[,,1:3]
- png::writePNG(im,file.path(out,'Figure1_updated.png'),dpi=ppi)
+ png::writePNG(im,file.path(out,'Figure1_composite.png'),dpi=ppi)
  # High-resolution TIFF and PDF preserve the inherited artwork and plot placement.
- ragg::agg_tiff(file.path(out,'Figure1_updated.tiff'),width=183/25.4,height=1795/ppi,units='in',res=600,compression='lzw')
+ ragg::agg_tiff(file.path(out,'Figure1_composite.tiff'),width=183/25.4,height=1795/ppi,units='in',res=600,compression='lzw')
  grid.newpage();grid.raster(im,interpolate=FALSE);dev.off()
- cairo_pdf(file.path(out,'Figure1_updated.pdf'),width=183/25.4,height=1795/ppi,family='Arial')
+ cairo_pdf(file.path(out,'Figure1_composite.pdf'),width=183/25.4,height=1795/ppi,family='Arial')
  grid.newpage();grid.raster(im,interpolate=FALSE);dev.off()
 }
 writeLines(capture.output(sessionInfo()),file.path(out,'R_sessionInfo.txt'))
