@@ -4,7 +4,7 @@
   "archive_doi": "10.5281/zenodo.25485213",
   "archive_url": "https://doi.org/10.5281/zenodo.25485213",
   "archive_file": "EVOmicsDB.zip",
-  "archive_sha256": "f943834aacc2b0e18481c26403c6014c2c0cd99b61ac8995ed28ee96f2ab421a",
+  "archive_sha256": "dcb13b0eb68c2f718713ac799a4fa82e4bfec8db70bd9c28f4df6ea263dac0b9",
   "archive_path_basis": "Paths are relative to the extracted EVOmicsDB directory. Each archive_path identifies a file with the same SHA-256 digest as the corresponding repository file.",
   "retained_files": [
     {
@@ -246,7 +246,7 @@
     {
       "path": "data/figures/Figure5/ROC_coordinates.tsv",
       "role": "Plotting input",
-      "current_sha256": "88b28f63642c443d4373fd95851b18b0bce11c84c72b3200b8614cb444fea6c5",
+      "current_sha256": "51ad8dc834e64d91cc319d4ff9945617b53d6c2b8561c2eefff5bd8cf69ce8ca",
       "archive_path": "01_figures/Figure5/ROC_coordinates.tsv"
     },
     {
@@ -275,7 +275,7 @@
     {
       "path": "data/figures/README.md",
       "role": "Data guide",
-      "current_sha256": "0e4248894306cda4e4960d39a73d0ab9efc7d98b881734d6eccaa05aeda617d0"
+      "current_sha256": "9a3d5ee44704464c62a1283eaa9ae1c6f2c3d7c1dc1f2d36be0e18c5e1527d4b"
     },
     {
       "path": "data/input_access.tsv",
@@ -349,7 +349,8 @@
     {
       "path": "scripts/draw_Figure5.R",
       "role": "Analysis, plotting or verification tool",
-      "current_sha256": "6aefe2ec1ad56d128cd284230d1c6340c97826794f4be725e81be001be8e2ace"
+      "current_sha256": "51553d24e93ab4b43354bdd0af989e6a32f76c6cea549dcb0f3b64419c6f9bef",
+      "archive_path": "01_figures/Figure5/draw_Figure5.R"
     },
     {
       "path": "scripts/draw_Figure6d.R",
