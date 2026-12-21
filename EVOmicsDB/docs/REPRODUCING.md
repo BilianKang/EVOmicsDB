@@ -1,8 +1,10 @@
 # Reproducing EVOmicsDB analyses
 
+Run all commands from the `EVOmicsDB/` directory inside the repository.
+
 ## Environment
 
-The Python tools use Python 3.10+ and its standard library. The statistical revision was run with R 4.5.2. [environment/R-packages.tsv](../environment/R-packages.tsv) records the R package versions. It is not a complete environment lock, and it is not a list of packages that every user must install.
+The Python tools use Python 3.10+ and its standard library. The reference analyses used R 4.5.2. The [package inventory](../environment/R-packages.tsv) records versions for the analytical environment. Use the dependency checks below for the packages required by each example.
 
 The demo needs `argparse`, `digest`, `edgeR`, `limma`, `dplyr`, `ggplot2`, `ggrepel`, `pROC` and `scales`. In the R installation intended for the analysis, a starting installation is:
 
@@ -22,7 +24,7 @@ Rscript environment/check_packages.R figures
 
 ## A registered entry
 
-`data/entries.tsv` is the single human-readable 110-entry registry. `config/differential_analysis.json` supplies the execution settings. Use `scripts/run_entry.py` to pass these settings to the original differential-analysis script.
+`data/entries.tsv` describes 110 matrix entries. `config/differential_analysis.json` supplies the execution settings. The entry runner passes the corresponding settings to the differential-analysis script.
 
 ```sh
 python3 scripts/run_entry.py --id 19 --data-root /absolute/local_inputs --out outputs/ID19 --dry-run
@@ -31,11 +33,11 @@ python3 scripts/run_entry.py --id 19 --data-root /absolute/local_inputs --out ou
 
 The dry run verifies required input identities and prints the command. It does not create the output directory. A real run writes its command, effective configuration, input hashes and output hashes to `run.json`, with R output in `run.log`. Both commands require the input files to be present.
 
-[data/input_access.tsv](../data/input_access.tsv) records endpoint/request recipes and the expected local paths for matrix and metadata retrieval. The current expected hashes are in [data/input_assets.json](../data/input_assets.json). Endpoint availability and response identity were not rechecked here; an original source-study download is not necessarily the processed input used by these analyses. See the [input guide](../data/README.md).
+[Input access](../data/input_access.tsv) lists retrieval routes and expected local paths. Match file sizes and SHA-256 values against [the catalogue](../data/input_assets.json). Study repositories may provide different processing levels. See the [input guide](../data/README.md) for grouping inputs and access conditions.
 
 ## Analysis modules
 
-The 27 files in `R/` retain the original analytical implementations; resource-path and version-label corrections are recorded in provenance. Shared `*_utils.R` files are libraries. `search_canonical.r` is an adapter that reads JSON from standard input and does not expose `--help`; use `search_export.r` for command-line exports from a canonical RDA. Other analysis entry points expose `--help` when their dependencies are installed.
+The 27 files in `R/` include analysis entry points and shared libraries. `search_canonical.r` reads JSON from standard input. For command-line exports from a canonical RDA, use `search_export.r`. Other analysis entry points expose `--help` when their dependencies are installed.
 
 | Task | Main entry points |
 |---|---|
@@ -46,9 +48,19 @@ The 27 files in `R/` retain the original analytical implementations; resource-pa
 | PPI and cross-omics | `ppi.r`, `cross_omics_trend_analysis.r`, `regulatory_network.r`, `lncrna_target_network.r`, `go_network.r`, `kegg_network.r` |
 | Canonical search values | `search_export.r`, `search_canonical.r` |
 
-For ROC/ranking commands supply `--utils_r R/roc_utils.R`, the required output arguments and explicit case/control mapping when labels are ambiguous. Preserve the manuscript's selection rules. Figure 4h names WNT2B, TPSAB1 and TPSB2 explicitly; it is not an automatically selected Top-3 panel. The SVM-ranked panel is SERPINH1, ITGA3, FCGBP, NDUFA13 and ACADVL; the RF-ranked panel is CKB, SERPINH1, FCGBP, UQCRC1 and CEMIP2. Both are fitted by logistic regression and evaluated on the same 70 samples. This statement is not a replacement for missing sample-level model-reproduction records.
+Use `--utils_r R/roc_utils.R` for ROC and ranking commands. For the ID19 RDA produced by the entry command above, the group codes `case` and `control` denote Cancer and Non-cancer, respectively. Supply this mapping explicitly.
 
-Web orchestration, cache/index services, upload processing and production deployment are outside this standalone analysis distribution and are not supplied by the companion analysis archive. Original R resource fallback paths refer to the backend layout; use explicit arguments below in this reorganized distribution. Standalone R defaults may differ from webpage settings, especially lncRNA thresholds; pass manuscript settings explicitly.
+```sh
+Rscript R/roc.r --input_rda outputs/ID19/ID19.rda --utils_r R/roc_utils.R \
+  --group_mapping_case_label case --group_mapping_control_label control \
+  --group_mapping_source config/differential_analysis.json \
+  --custom_gene WNT2B TPSAB1 TPSB2 --output_png outputs/ID19/ROC.png \
+  --output_csv outputs/ID19/ROC_coordinates.csv --output_summary_csv outputs/ID19/ROC_summary.csv
+```
+
+Figure 4h evaluates WNT2B, TPSAB1 and TPSB2 by name. The SVM-ranked panel comprises SERPINH1, ITGA3, FCGBP, NDUFA13 and ACADVL. The RF-ranked panel comprises CKB, SERPINH1, FCGBP, UQCRC1 and CEMIP2. Each panel was fitted by logistic regression and evaluated on the same 70 samples. The resulting AUCs describe apparent performance.
+
+The website and its deployment services are outside the scope of this standalone distribution. Supply the external resource paths explicitly. For the joint RNA/protein GSEA in Figure 6c, `kegg_network.r` uses the full-precision rankings, a fixed seed of 123 and serial execution. Use `--gsea_audit_dir` for ranked inputs, settings and full GSEA tables.
 
 ## External annotations
 
@@ -64,7 +76,7 @@ Full matrices, canonical expression objects and complete miRNA/lncRNA/KEGG datab
 | Metabolite-containing `kegg_network.r` | `--kegg_joint_snapshot_dir resources/kegg_joint_snapshot`, `--metabolite_mapping_file resources/kegg_joint_snapshot/release_metabolite_mapping.tsv`, and applicable `--lncrna_target_db` / `--mirna_target_db` / `--mirna_resolution` |
 | `ppi.r` | `--string_cache_dir /absolute/string_cache` as needed |
 
-Check each script's help for the required dataset, type, threshold and output arguments. Explicit paths locate inputs; they do not download or reconstruct them. A hash identifies a file but is not sufficient to rebuild it. Exact recovery of the authors' processed target databases still requires the matching inputs or a verified construction procedure; one is not invented by this packaging change.
+Each module documents its required dataset, type, threshold and output arguments in its help text. The user supplies the external data and supporting databases under the applicable source terms.
 
 `resources/kegg_joint_snapshot/` contains the manifest, author metabolite mapping and org.Hs.eg.db version. `gene_symbols.tsv`, four reference tables (`gene_pathway.tsv`, `compound_pathway.tsv`, `compound_synonyms.tsv`, `pathways.tsv`) and six raw captures are external. Applicable upstream access/reuse conditions apply. To restore a lawfully held, version-matched local copy:
 
@@ -73,7 +85,7 @@ python3 scripts/restore_kegg_snapshot.py --source /absolute/authorized_snapshot
 python3 scripts/restore_kegg_snapshot.py --check
 ```
 
-The tool makes no network requests and refuses mismatched hashes. Current KEGG REST responses may differ from the historical snapshot; do not replace the expected hashes to make a new snapshot appear identical. Keep restored external tables out of public ZIPs. See `THIRD_PARTY_NOTICES.md` and the snapshot manifest for provenance and upstream links.
+The tool verifies the local tables against the manifest and makes no network requests. Live KEGG REST results may differ from the reference snapshot. Keep restored external tables out of public ZIPs. See `THIRD_PARTY_NOTICES.md` and the snapshot manifest for provenance and upstream links.
 
 ## Recount and redraw
 
@@ -92,34 +104,36 @@ Rscript scripts/draw_Figure5.R data/figures/Figure5 outputs/Figure5
 Rscript scripts/draw_Figure6d.R data/figures/Figure6d/ID9_ID19_GO_full.tsv outputs/Figure6d/Figure6d
 ```
 
-Figure 1d and Figure 5 take output directories; Figure 4g and Figure 6d take output filename prefixes. Figure 5 refuses an existing output directory. Run these commands once with new destinations. Original plot scripts can overwrite files at existing destinations; select new paths when preserving previous work.
+Figure 1d and Figure 5 take output directories; Figure 4g and Figure 6d take output filename prefixes. Figure 5 refuses an existing output directory. Run these commands once with new destinations. The plotting scripts can overwrite existing files.
 
 | Figure | Included support and boundary |
 |---|---|
-| 1a–c | Registry available; supporting count/ledger tables in the companion archive; native artwork outside this repository |
-| 1d | Counts and counting rule, recount and standalone redraw; full identifier union in full archive |
-| 1e | Frozen and recovered source values in the companion archive |
-| 2–3 | Framework/interface schematics; Figure 2 counts have registry support, while Figure 3 thumbnail source mappings remain incomplete |
-| 4a–j | Core analysis code; archived summaries and differential tables in full archive. Exact Figure 4b display matrix and complete 4i–j model-reproduction records are not supplied |
-| 4g | Corrected GSEA object and five-pathway redraw supplied |
+| 1a–c | Registry and supporting count tables in the companion archive |
+| 1d | Counts, counting rule, recount and standalone redraw. The companion archive contains the full identifier union |
+| 1e | Source values in the companion archive |
+| 2–3 | Database design, registry counts and interface illustrations |
+| 4a–j | ID19 reconstruction, Figure 4b display data and the two five-protein panels in the companion archive |
+| 4g | The ID19 object and five archived curves support a standalone redraw without full pathway memberships |
 | 5 | Frozen HSP90AA1 Search values, ROC coordinates, summaries and redraw supplied |
-| 6a–c | Core code; trend/network source records in full archive |
+| 6a–c | Core code and archived trend and network data |
 | 6d | Full GO export and all-131-term redraw supplied |
 
-Redrawing frozen values and recomputing statistical analyses are different operations. Original publication artwork need not be pixel-identical across operating systems or fonts. This package does not claim complete end-to-end reconstruction of every panel.
+The four redraw commands use archived values. Fonts and operating systems can affect the appearance of rendered figures. See the companion archive for panel-specific analyses.
 
 ## Companion archive
 
-The companion record is [Zenodo DOI 10.5281/zenodo.22918243](https://doi.org/10.5281/zenodo.22918243), analytical version 1.1.0. Paths refer to the extracted `EVOmicsDB_v1.1.0/` archive root:
+The [EVOmicsDB archive on Zenodo](https://doi.org/10.5281/zenodo.25485213) contains the registry, analysis settings, results and four reconstruction workflows. Check the SHA-256 of `EVOmicsDB.zip` against `archive_sha256` in [provenance.json](provenance.json). Paths below are relative to the extracted `EVOmicsDB/` directory. For each file with an `archive_path`, the file at that location and the repository copy share the listed digest.
 
 | Archive location | Contents |
 |---|---|
-| `01_figures/FIGURE_MAP.tsv` | Complete panel-to-evidence map and remaining gaps |
+| `01_figures/FIGURE_MAP.tsv` | Panel-to-evidence map |
 | `02_datasets/ENTRY_INDEX.tsv` | Entry-to-result and execution-record index |
 | `03_results/` | Complete differential, GSEA, joint GO, metabolite KEGG and miRNA ORA results |
-| `05_methods/` | Reproduction/validation notes and consolidated execution records |
+| `05_methods/` | Entry-level execution records, annotation methods and reconstruction scripts |
+| `05_methods/case_input_reconstruction/` | ID6, ID9 and ID19 workflows and the four-entry runner |
+| `05_methods/ID78_count_reconstruction/` | ID78 count reconstruction |
 
-These archive paths do not imply the same directory structure in this GitHub repository. In the local registry, `zenodo_differential_results` uses this archive-relative convention. Complete negative and empty results remain in the full archive.
+The local registry column `zenodo_differential_results` uses archive-relative paths. For the input processing of ID2, ID26 and IDs 79–81, see `04_code/Supporting Code/` in the archive and the instructions supplied with the manuscript.
 
 ## Verification and provenance
 
@@ -128,4 +142,4 @@ python3 scripts/verify_archive.py
 python3 tests/validate_package.py
 ```
 
-[provenance.json](provenance.json) records the supplied GitHub archive and the sources of corrected content. Its retained-file mappings distinguish unchanged copies from adapted files; `SHA256SUMS.txt` records all current release files. `docs/VERIFICATION.md` records what was actually checked for this layout. Historical analysis checks remain in the paired full archive. Neither syntax checks nor the artificial demo establish full clinical-result replication, a clean-environment installation or a website deployment.
+[provenance.json](provenance.json) identifies the files, their roles and matching archive resources. `SHA256SUMS.txt` records file identities relative to the package directory, including the repository README one level above. [Verification scope](VERIFICATION.md) describes the checks performed by these commands.

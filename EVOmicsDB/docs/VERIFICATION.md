@@ -1,33 +1,23 @@
 # Verification and scope
 
-This document describes checks of the corrected GitHub distribution. It does not claim full real-data reruns or complete manuscript reconstruction.
-
-| Check | Scope |
-|---|---|
-| Source preservation | Analysis modules, four figure entry points and metabolite mappings retained. The gene-symbol table and minimal grouping exports are external |
-| Scientific consistency | Registry and configuration use the final 110-entry specification; Figure 1d uses the corrected six-category counts |
-| Input contracts | 237 external-input identity records; all configured input paths and 220 retrieval-recipe paths have identities |
-| Group labels | Case and control labels remain in the external inputs. This repository does not include separate grouping exports |
-| Syntax and helper regression | Full original validation entry point checks Python/R syntax, three R helpers, external KEGG restoration, registry/configuration, retained Figure 1d counts and provenance |
-| Integrity | SHA256SUMS.txt covers every release file except itself; the verification tool checks listed file identities |
-| Artificial example | Differential analysis, volcano plot and marker ROC complete using data/example/ inputs |
-| Repository navigation | Local documentation links, script paths and selected figure inputs resolve |
-
-The bounded validation command and artificial example passed in the available local environment. Demo dependencies were present. The figure dependency check reported svglite missing, so complete execution of all four figure exporters was not assessed. Recorded R/package versions remain references, not a tested clean-environment lock.
-
-## Repeat the checks
-
-From the repository root:
+Run the following checks from the `EVOmicsDB/` directory.
 
 ```sh
 python3 scripts/verify_archive.py
 python3 tests/validate_package.py
 Rscript environment/check_packages.R demo
+Rscript environment/check_packages.R figures
 python3 scripts/run_demo.py --out outputs/new_demo
 ```
 
-The package validator accepts `--rscript /absolute/path/to/Rscript`. It does not download data or install packages. Use fresh output directories.
+| Check | Scope |
+|---|---|
+| Package integrity | SHA-256 of the repository README and each listed package file except the checksum list itself |
+| Registry | 110 unique entries, 7,120 sample columns, configuration consistency, 226 external input records and 220 access records |
+| Analysis contracts | Python and R syntax, identifier namespaces, regulator resolution, GO classification and external KEGG restoration on synthetic inputs |
+| Figure inputs | Six molecular categories and their aggregate counts for Figure 1d |
+| Synthetic example | Differential analysis, volcano plot and marker ROC on artificial values |
 
-Full expression matrices, complete clinical workbooks and several annotations remain external. Recorded endpoint recipes do not guarantee availability or byte identity of current server responses.
+The package validator accepts `--rscript /absolute/path/to/Rscript`. It runs without study datasets or network downloads. Use a fresh directory for each example.
 
-Statistical outputs retained for the figures describe the original analyses. Apparent within-entry ROC estimates are not independent validation. Missing exact Figure 4 inputs/model records and other panel reconstruction gaps remain documented in the reproduction guide and companion archive. The production website is outside this repository's scope.
+To check a registered analysis, follow [the entry instructions](REPRODUCING.md#a-registered-entry). The runner verifies the input hashes and records the effective settings. Compare the resulting full and significant CSVs against the matching entry in a companion archive with the same input identities and settings. The [four redraw commands](../data/figures/README.md) use the supplied plotting inputs. Apparent ROC performance within a study requires independent validation before clinical interpretation.
