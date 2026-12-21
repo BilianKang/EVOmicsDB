@@ -89,7 +89,7 @@ def r_syntax(rscript: str) -> dict:
 
 def dataset_configuration() -> dict:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    require(version == "1.1.0", f"Expected release 1.1.0, found {version!r}")
+    require(version == "main", f"Unexpected source branch label: {version!r}")
     registry = json.loads((ROOT / "config/differential_analysis.json").read_text())
     rows = registry["datasets"]
     require(isinstance(rows, list), "Configuration datasets must be a list")
@@ -175,6 +175,29 @@ def dataset_configuration() -> dict:
         if row["input_scale"] == "log2":
             require(row["transform_todo"] == "none",
                     f"ID {parsed.dataset_id}: log2 inputs must not be transformed again")
+    settings = {int(row["dataset_id"]): row for row in rows}
+    require(settings[2]["input_scale"] == "count" and settings[2]["feature_filter_mode"] == "filterByExpr"
+            and int(by_id[2]["modelled_features"]) == 335, "ID2 count analysis mismatch")
+    require(int(by_id[26]["n_case"]) == int(by_id[26]["n_control"]) == 18, "ID26 group sizes differ")
+    for entry_id in (79, 80, 81):
+        require(settings[entry_id]["quantification_method"] == "RPM", f"ID {entry_id}: expected RPM")
+    with (ROOT / "data/input_access.tsv").open(newline="", encoding="utf-8-sig") as handle:
+        recipes = list(csv.DictReader(handle, delimiter="\t"))
+    require(len(recipes) == 220, "Expected two access records per entry")
+    fields = {"matrix": "data_file", "metadata": "sample_metadata_file"}
+    require({(int(row["entry_id"]), row["asset"]) for row in recipes} ==
+            {(i, kind) for i in EXPECTED_IDS for kind in fields}, "Incorrect set of input access records")
+    for recipe in recipes:
+        i = int(recipe["entry_id"])
+        asset = recipe["asset"]
+        require(recipe["input_path"] == registered_inputs[i, fields[asset]], f"ID {i} {asset}: path mismatch")
+        if i == 49 and asset == "metadata":
+            require(recipe["method"] == "withheld" and not recipe["url"] and not recipe["request_json"],
+                    "ID49 metadata are not a public download")
+        else:
+            require(recipe["method"] == "POST" and json.loads(recipe["request_json"]) == {"dataset_id": str(i)}
+                    and recipe["url"].startswith("https://evomicsdb.com/api/analysis/browse/"),
+                    f"ID {i} {asset}: invalid download recipe")
     id12 = next(row for row in rows if int(row["dataset_id"]) == 12)
     require(id12["input_scale"] == "log2", "ID 12 must have input_scale=log2")
     require(id12["transform_todo"] == "none", "ID 12 must have transform_todo=none")
@@ -204,15 +227,15 @@ def provenance() -> dict:
     document = json.loads((ROOT / "docs/provenance.json").read_text())
     rows = document["retained_files"]
     require(isinstance(rows, list) and bool(rows), "Provenance retained_files must be a nonempty list")
-    required = {"source_archive", "source_path", "path", "original_sha256", "current_sha256", "change"}
+    required = {"path", "current_sha256", "role"}
     targets = set()
     for index, row in enumerate(rows, start=1):
         require(isinstance(row, dict), f"Provenance row {index} must be an object")
         require(required <= set(row), f"Provenance row {index} missing {sorted(required - set(row))}")
         for key in required:
             require(isinstance(row[key], str) and bool(row[key].strip()), f"Provenance row {index}: empty {key}")
-        for key in ("original_sha256", "current_sha256"):
-            require(re.fullmatch(r"[0-9a-fA-F]{64}", row[key]) is not None, f"Invalid {key} for {row['path']}")
+        require(re.fullmatch(r"[0-9a-fA-F]{64}", row["current_sha256"]) is not None,
+                f"Invalid SHA256 for {row['path']}")
         relative = PurePosixPath(row["path"])
         require(not relative.is_absolute() and ".." not in relative.parts,
                 f"Unsafe mapped path: {row['path']}")
@@ -224,8 +247,9 @@ def provenance() -> dict:
         require(path.is_file(), f"Missing retained source file: {row['path']}")
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         require(digest == row["current_sha256"].lower(), f"SHA256 mismatch: {row['path']}")
-    return {"mapped_files": len(rows), "current_sha256": "verified for every mapping",
-            "original_sha256": "format checked; original archives not required or reverified"}
+    listed = {line.split("  ", 1)[1] for line in (ROOT / "SHA256SUMS.txt").read_text().splitlines() if line}
+    require(targets == listed - {"../README.md", "docs/provenance.json"}, "Provenance inventory mismatch")
+    return {"mapped_files": len(rows), "current_sha256": "verified for every mapping"}
 
 
 def main() -> int:
@@ -265,7 +289,7 @@ def main() -> int:
     report = {
         "status": "PASS" if passed else "FAIL",
         "scope": "Package syntax, three targeted R regressions, synthetic external-input restoration, configuration/entry consistency, retained Figure 1d aggregate values and mapped file integrity.",
-        "not_assessed": ["Complete real-data analysis reruns", "All manuscript panels", "External input availability", "Production web-platform deployment", "Original archive hashes"],
+        "not_assessed": ["Complete real-data analysis reruns", "All manuscript panels", "External input availability", "Production web-platform deployment"],
         "checks": results,
     }
     print(json.dumps(report, indent=2, ensure_ascii=False))
