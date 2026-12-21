@@ -58,7 +58,7 @@
   "mapping_policy": "Case-insensitive exact synonym after whitespace normalization. Ambiguous/unmapped chemical names remain excluded and audited; no class-level lipid or first-search-hit substitutions.",
   "publication_normalization": {
     "file": "release_metabolite_mapping.tsv",
-    "operation": "Removed Description column containing KEGG synonym text; Metabolite, KEGG_ID and mapping_rule are unchanged.",
+    "operation": "The public mapping contains Metabolite, KEGG_ID and mapping_rule. KEGG synonym descriptions are external.",
     "original_sha256": "06ad41754efcc5b95f8340a51df99eccf5d20a3316407c0fa0126ba1ec7262cd",
     "public_sha256": "6ed2e6b88e141ad470f68a861fbabbe5b1cdf17b4c23368a3ae8aca289d2dbac",
     "omitted_external_reference_files": [
