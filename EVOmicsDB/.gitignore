@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+outputs/
+local_inputs/
+.Rlib/
+resources/kegg_joint_snapshot/raw/
+resources/kegg_joint_snapshot/compound_pathway.tsv
+resources/kegg_joint_snapshot/gene_pathway.tsv
+resources/kegg_joint_snapshot/compound_synonyms.tsv
+resources/kegg_joint_snapshot/pathways.tsv
+resources/kegg_joint_snapshot/gene_symbols.tsv

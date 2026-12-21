@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software, cite this version and its Zenodo record."
+message: "Please cite EVOmicsDB and identify the repository commit used for analysis."
 title: "EVOmicsDB: a clinically annotated computational framework for pan-cancer extracellular vesicle multi-omics analysis"
 type: software
 authors:
@@ -33,5 +33,3 @@ authors:
 repository-code: "https://github.com/BilianKang/EVOmicsDB"
 url: "https://evomicsdb.com"
 license: MIT
-version: "1.1.0"
-doi: "10.5281/zenodo.22918243"
